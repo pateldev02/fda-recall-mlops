@@ -1,0 +1,13 @@
+venv/
+.venv/
+.git/
+.github/
+notebooks/
+data/
+mlruns/
+__pycache__/
+*.db
+*.db-shm
+*.db-wal
+.env
+.env.*
