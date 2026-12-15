@@ -1,0 +1,28 @@
+
+# Virtual environment
+venv/
+.venv/
+
+# Python and Jupyter
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Data and model artifacts
+data/
+models/
+
+# MLflow
+mlflow*.db
+mlflow*.db-shm
+mlflow*.db-wal
+mlruns/
+mlartifacts/
+
+# Credentials
+.env
+.env.*
+
+# Local files
+.pytest_cache/
+.vscode/
