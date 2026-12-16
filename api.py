@@ -6,6 +6,11 @@ from fastapi import FastAPI
 from pydantic import BaseModel, Field
 from fastapi.responses import HTMLResponse
 
+import logging
+from collections import Counter
+from threading import Lock
+
+
 # Load the saved machine learning pipeline
 BASE_DIR = Path(__file__).resolve().parent
 MODEL_PATH = BASE_DIR / "models" / "fda_recall_model.joblib"
@@ -18,6 +23,13 @@ app = FastAPI(
     version="1.0.0"
 )
 
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger("fda_recall")
+
+prediction_counts = Counter()
+prediction_lock = Lock()
+
+MODEL_VERSION = "1.0.0"
 
 # Request input schema
 class RecallInput(BaseModel):
@@ -398,6 +410,19 @@ def model_info():
         "classes": list(model.classes_)
     }
 
+@app.get("/monitoring")
+def monitoring():
+    with prediction_lock:
+        counts = dict(prediction_counts)
+
+    return {
+        "model_version": MODEL_VERSION,
+        "total_predictions": sum(counts.values()),
+        "predictions_by_class": {
+            label: counts.get(label, 0)
+            for label in ["Class I", "Class II", "Class III"]
+        }
+    }
 
 # Prediction endpoint
 @app.post("/predict")
@@ -410,6 +435,15 @@ def predict(data: RecallInput):
 
     prediction = model.predict([text])[0]
     probabilities = model.predict_proba([text])[0]
+
+    with prediction_lock:
+        prediction_counts[str(prediction)] += 1
+
+    logger.info(
+        "Prediction completed | class=%s | version=%s",
+        prediction,
+        MODEL_VERSION
+    )
 
     return {
         "predicted_class": str(prediction),
